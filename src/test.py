@@ -58,6 +58,7 @@ def main():
     parser.add_argument('--dataset_name', required=True, help='Name of dataset (e.g., core2016)')
     parser.add_argument('--model_dir', default=f'/src/model/', help='Path to pretrained model weights')
     parser.add_argument('--affinity_csv', required=True, help='Path to affinity csv generated with affinity_pre_code.py')
+    parser.add_argument('--seq_csv', required=True, help='Path to affinity csv generated with affinity_pre_code.py')
     args = parser.parse_args()
     
     device = "cuda:0" if torch.cuda.is_available() else "cpu"
@@ -67,7 +68,7 @@ def main():
     max_seq_len = 1024
     max_smi_len = 256
 
-    test_dataset = MyDataset(args.dataset_name, args.data_dir, max_seq_len, max_smi_len, args.affinity_csv)
+    test_dataset = MyDataset(args.dataset_name, args.data_dir, max_seq_len, max_smi_len, args.affinity_csv, args.seq_csv)
     test_dataloader = DataLoader(test_dataset, batch_size=batch_size, shuffle=False)
 
     model = MyModule().to(device)
@@ -100,19 +101,19 @@ def main():
 
     final_pre = np.mean([fold_preds[i] for i in range(10)], axis=0).tolist()
 
-    rmse = RMSE(final_pre, target)
-    mae = MAE(final_pre, target)
-    sd = SD(final_pre, target)
-    r = CORR(final_pre, target)
-    cl = c_index(final_pre, target)
-    print(f"total RMSE:{rmse}total MAE:{mae}total SD:{sd}total R:{r}total CL:{cl}")
+    # rmse = RMSE(final_pre, target)
+    # mae = MAE(final_pre, target)
+    # sd = SD(final_pre, target)
+    # r = CORR(final_pre, target)
+    # cl = c_index(final_pre, target)
+    # print(f"total RMSE:{rmse}total MAE:{mae}total SD:{sd}total R:{r}total CL:{cl}")
     df = pd.DataFrame({"PDBname": id, **{f"fold{i+1}_pred": fold_preds[i] for i in range(10)}, "pK_predicted": final_pre, "t_inf_s": t_inf})
     df.to_csv(args.out_csv, index=False)
 
     ## Multi model testing module
     for i in range(10):
 
-        model.load_state_dict(torch.load(os.path.join(args.model_path, f'Fold {i+1} best_model.ckpt')))
+        model.load_state_dict(torch.load(os.path.join(args.model_dir, f'Fold {i+1} best_model.ckpt')))
         model.eval()
         pre = []
         target = []
@@ -123,12 +124,12 @@ def main():
             pre.extend(final_output.cpu().numpy().reshape(-1))
             target.extend(affinity.cpu().numpy().reshape(-1))
 
-        rmse = RMSE(final_pre, target)
-        mae = MAE(final_pre, target)
-        sd = SD(final_pre, target)
-        r = CORR(final_pre, target)
-        cl = c_index(final_pre, target)
-        print(f"Fold {i+1} RMSE:" + str(rmse)+"MAE:" + str(mae)+"SD:" + str(sd) + "R:"+ str(r) + "CL:" + str(cl))
+        # rmse = RMSE(final_pre, target)
+        # mae = MAE(final_pre, target)
+        # sd = SD(final_pre, target)
+        # r = CORR(final_pre, target)
+        # cl = c_index(final_pre, target)
+        # print(f"Fold {i+1} RMSE:" + str(rmse)+"MAE:" + str(mae)+"SD:" + str(sd) + "R:"+ str(r) + "CL:" + str(cl))
 
 
 if __name__ == '__main__':
