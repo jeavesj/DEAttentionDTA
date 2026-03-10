@@ -57,6 +57,7 @@ def main():
     parser.add_argument('--out_csv', required=True, help='Desired path of output sequence data csv')
     parser.add_argument('--dataset_name', required=True, help='Name of dataset (e.g., core2016)')
     parser.add_argument('--model_dir', default=f'/src/model/', help='Path to pretrained model weights')
+    parser.add_argument('--affinity_csv', required=True, help='Path to affinity csv generated with affinity_pre_code.py')
     args = parser.parse_args()
     
     device = "cuda:0" if torch.cuda.is_available() else "cpu"
@@ -66,7 +67,7 @@ def main():
     max_seq_len = 1024
     max_smi_len = 256
 
-    test_dataset = MyDataset(args.dataset_name, args.data_dir, max_seq_len, max_smi_len)
+    test_dataset = MyDataset(args.dataset_name, args.data_dir, max_seq_len, max_smi_len, args.affinity_csv)
     test_dataloader = DataLoader(test_dataset, batch_size=batch_size, shuffle=False)
 
     model = MyModule().to(device)

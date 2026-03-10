@@ -41,7 +41,7 @@ def label_seq(line, max_seq_len):
 
 device = "cuda:0" if torch.cuda.is_available() else "cpu"
 class MyDataset(Dataset):
-    def __init__(self, type, data_path, max_seq_len, max_smi_len):
+    def __init__(self, type, data_path, max_seq_len, max_smi_len, affinity_path):
         super().__init__()
         data_path = Path(data_path)
         self.data_path = data_path
@@ -49,11 +49,10 @@ class MyDataset(Dataset):
         self.max_smi_len = max_smi_len
         self.type = type
 
-        affinity_path = data_path / 'affinity.csv'
-        affinity_data = pd.read_csv(affinity_path, index_col=0)
+        affinity_data = pd.read_csv(affinity_path)
         affinity = {}
         for _, row in affinity_data.iterrows():
-            affinity[row[0]] = row[1]
+            affinity[row['PDBname']] = row['affinity']
         self.affinity = affinity
 
         seq_path = data_path / f'seq_data_{type}.csv'
