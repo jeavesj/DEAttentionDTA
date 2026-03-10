@@ -11,17 +11,16 @@ def get_pro_seq(path):
     i = 0  # locator
     for line in open(path):
         if line[0:4] == "ATOM":
-            columns = line.split()
-            index1 = columns[4]
-            index2 = columns[5]
-            if len(columns[4]) > 1: # When the residue sequence exceeds 1000, there will be no spaces between the chain and sequence, and manual separation is required
-                index1 = columns[4][0]
-                index2 = columns[4][1:]
-            if (index1, index2) not in order:
-                i = i + 1
-                order[(index1, index2)] = i
-                seq += aa_codes[columns[3]]
-            else:
+            # Use fixed-width PDB columns: chain=col22, resnum=cols23-26, resname=cols18-20
+            resname = line[17:20].strip()
+            chain = line[21].strip()
+            resnum = line[22:26].strip()
+            if resname not in aa_codes:
                 continue
+            key = (chain, resnum)
+            if key not in order:
+                i = i + 1
+                order[key] = i
+                seq += aa_codes[resname]
     return seq, order
 

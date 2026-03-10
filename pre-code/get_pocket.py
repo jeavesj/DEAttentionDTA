@@ -10,22 +10,28 @@ def get_poc_seq(pocket_path, protein_path):
         'PRO':'P', 'GLN':'Q', 'ARG':'R', 'SER':'S',
         'THR':'T', 'VAL':'V', 'TYR':'Y', 'TRP':'W'}
     poc_seq = ''
-    i = ''  # locator
+    last_resnum = ''  # locator
     position = []
     protein_seq, order = get_pro_seq(protein_path)
+    # Build resnum-only fallback for pocket PDBs that lack chain IDs
+    resnum_order = {}
+    for (chain, resnum), idx in order.items():
+        resnum_order[resnum] = idx
     for line in open(pocket_path):
         if line[0:4] == "ATOM":
-            columns = line.split()
-            index1 = columns[4]
-            index2 = columns[5]
-            if len(columns[4]) > 1: # When the residue sequence exceeds 1000, there will be no spaces between the chain and sequence, and manual separation is required
-                index1 = columns[4][0]
-                index2 = columns[4][1:]
-            if index2 != i:
-                i = index2
-                position.append(order[(index1, index2)])
-                poc_seq += aa_codes[columns[3]]
-            else:
+            # Use fixed-width PDB columns: chain=col22, resnum=cols23-26, resname=cols18-20
+            resname = line[17:20].strip()
+            chain = line[21].strip()
+            resnum = line[22:26].strip()
+            if resname not in aa_codes:
                 continue
+            if resnum != last_resnum:
+                last_resnum = resnum
+                key = (chain, resnum)
+                if key in order:
+                    position.append(order[key])
+                else:
+                    position.append(resnum_order[resnum])
+                poc_seq += aa_codes[resname]
 
     return protein_seq, poc_seq, position
