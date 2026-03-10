@@ -41,7 +41,7 @@ def label_seq(line, max_seq_len):
 
 device = "cuda:0" if torch.cuda.is_available() else "cpu"
 class MyDataset(Dataset):
-    def __init__(self, type, data_path, max_seq_len, max_smi_len, affinity_path):
+    def __init__(self, type, data_path, max_seq_len, max_smi_len, affinity_path, seq_path):
         super().__init__()
         data_path = Path(data_path)
         self.data_path = data_path
@@ -55,7 +55,6 @@ class MyDataset(Dataset):
             affinity[row['PDBname']] = row['affinity']
         self.affinity = affinity
 
-        seq_path = data_path / f'seq_data_{type}.csv'
         seq_data = pd.read_csv(seq_path)
         smile = {}
         sequence = {}
@@ -64,11 +63,14 @@ class MyDataset(Dataset):
         i = 0
         for _, row in seq_data.iterrows():
             # if len(row[3]) < 1536 and eval(row[5])[0] != 1:
-            idx[i] = row[1]
-            smile[row[1]] = row[2]
-            sequence[row[1]] = row[3]
+            pdb_id = row[1]
+            idx[i] = pdb_id
+            smile[pdb_id] = row[2]
+            sequence[pdb_id] = row[3]
             # 读取的position是字符串格式的，需要eval函数进行转换
-            position[row[1]] = eval(row[5])
+            position[pdb_id] = eval(row[5])
+            if pdb_id not in affinity:
+                affinity[pdb_id] = float('nan')
             i += 1
         self.position = position
         self.smile = smile
