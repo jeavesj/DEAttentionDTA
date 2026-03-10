@@ -3,6 +3,7 @@ import os
 import pandas as pd
 from get_pocket import get_poc_seq
 import argparse
+import time
 
 def main():
     parser = argparse.ArgumentParser()
@@ -16,7 +17,9 @@ def main():
     pdb_protein = []
     pdb_pocket = []
     pdb_position = []
+    times = []
     for cid in pdb_dirs:
+        t0 = time.time()
         # Obtain the path for each pdbid
         total_path = os.path.join(args.data_dir, cid)
 
@@ -34,7 +37,8 @@ def main():
         pdb_protein.append(protein_seq)
         pdb_pocket.append(pocket_seq)
         pdb_position.append(position)
-    data = {"PDBname":pdb_id, "Smile":pdb_smi, "Sequence":pdb_protein, "Pocket":pdb_pocket, "Position":pdb_position}
+        times.append(time.time()-t0)
+    data = {"PDBname":pdb_id, "Smile":pdb_smi, "Sequence":pdb_protein, "Pocket":pdb_pocket, "Position":pdb_position, "t_prep_s": times}
     frame = pd.DataFrame(data)
     frame.to_csv(args.out_csv)
 
